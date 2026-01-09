@@ -1,0 +1,56 @@
+import "tfplan/v2" as tfplan
+import "collection" as collection
+import "collection/maps" as maps
+import "report" as report
+
+# Constants
+const = {
+    "policy_name": "require_ec2_block_device_encryption",
+    "message": "All EC2 instances must have root_block_device encryption enabled.",
+}
+
+# Build resource list
+aws_instance_resources = filter tfplan.planned_values.resources as _, instance {
+    instance.type is "aws_instance" and
+    instance.mode is "managed"
+}
+
+#print(aws_instance_resources) 
+
+# Build Violations
+violations = []
+violations = collection.reject(
+    aws_instance_resources, 
+    func(instance) {     
+
+        root_block_device = maps.get(instance, "values.root_block_device", [])
+
+        # Catch the chance that the root_block_device isn't set and fail
+        if length(root_block_device) < 1 {
+            return false
+        }
+         
+        return root_block_device[0].encrypted is false
+    },
+)
+
+# Build Violation Message
+summary = {
+	"policy_name": const.policy_name,
+	"violations": map violations as _, v {
+		{
+			"address":        v.address,
+			"module_address": v.module_address,
+			"message":        const.message,
+            "root_block_encryption": v.root_block_device.encrypted,
+		}
+	},
+}
+
+print(report.generate_policy_report(summary))
+
+
+# Main rule - Block ec2 instances that do not have root_block_device encryption enabled
+main = rule {
+    violations is empty
+}

@@ -1,0 +1,10 @@
+{
+	"records": [
+		{
+			"key": "test/require_ec2_block_device_encryption/encryption_enabled/report",
+			"source": "../../../modules/report/report.sentinel",
+			"sourceSum": "",
+			"dest": "/Users/chris.lamendola/Documents/githup_repos/sentinel-training/1__require_ec2_block_device_encryption/code/modules/report/report.sentinel"
+		}
+	]
+}
