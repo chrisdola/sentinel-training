@@ -1,13 +1,13 @@
 # .tfstate files
 *.tfstate
 *.tfstate.*
-
+**.terraform.lock.*
 # Ignore CLI configuration files
 .terraformrc
 terraform.rc
 
 # Local .terraform directories
-*/.terraform/
+**/.terraform/
 
 # Local .sentinel directories
-*/.sentinel/
+**/.sentinel/
