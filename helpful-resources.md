@@ -1,7 +1,7 @@
 # Helpful Resources
 
 ## Development Tools
-ß
+
 - https://play.sentinelproject.io/
 
   > [!NOTE] 

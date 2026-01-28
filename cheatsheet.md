@@ -1,6 +1,11 @@
+# Sentinel Cheatsheet
+
+# Overview
+
+This document serves as a cheatsheet of common sentinel operations and how they are used practically.  
 
 
-> [!NOTE] Throughout this page, there will be isntances where there is more efficient ways to perform many of the actions. The intent is to provide examples that are easy to read and understand, not efficiency. 
+Throughout, there will be isntances where there are more efficient ways to perform many of the actions. The intent is to provide examples that are easy to read and understand, not min/max efficacy. 
 
 
 ## `filter`

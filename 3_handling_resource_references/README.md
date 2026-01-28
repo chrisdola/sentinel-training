@@ -13,7 +13,8 @@ On the surface this sounds like a pretty easy policy, right? Let's take a closer
 
 Looking at the resource we can see that there is a `server_side_encryption_configuration` field that is now deprecated. It's been replaced by an actual `server_side_encryption_configuration` resource. Ideally this means that the Sentinel policy needs to check all `aws_s3_bucket` resources and make sure that they have a corresponding `s3_bucket_server_side_encryption_configuration` resource. 
 
-> [!NOTE} Since the `server_side_encryption_configuration` field is deprecated, the recommendation would be to ignore it completely and build the policy to only support using the standalone resource. However, this is a conversation to have with any organization writing policies to ensure that it aligns with their current/future use-cases. 
+> [!NOTE} 
+> Since the `server_side_encryption_configuration` field is deprecated, the recommendation would be to ignore it completely and build the policy to only support using the standalone resource. However, this is a conversation to have with any organization writing policies to ensure that it aligns with their current/future use-cases. 
 
 This creates a pretty common situation wherein the security control is for a specific resource, but in order to be complient the Sentinel policy needs to validate multiple resources that are "linked" together in some way. 
 
@@ -180,8 +181,10 @@ test {
 
 ### Base
 
+
 Let's take the core componenets of the policy we already wrote in the 1st tutorial and use that as the base for this one. It's often much faster and easier to standardize policies if you keep as much as you can consistent across all of them. 
 
+We'll go ahead and update it to pull the s3_bucket_resource's. And we might as well grab the encryption resources as well. 
 
 ``` bash
 import "tfconfig/v2" as config
@@ -191,101 +194,95 @@ import "report" as report
 
 # Constants
 const = {
-    "policy_name": "require_ec2_block_device_encryption",
-    "message": "All EC2 instances must have root_block_device encryption enabled.",
+    "policy_name": "require_s3_bucket_encryption",
+    "message": "All S3 buckets must have bucket encryption enabled. This can be accomplished by using a aws_s3_bucket_server_side_encryption_configuration resource.",
 }
 
-# Build resource list
-aws_instance_resources = filter tfplan.planned_values.resources as _, instance {
-    instance.type is "aws_instance" and
-    instance.mode is "managed"
-}
-```
-
-Let's add a print statement and run a `sentinel test` to make sure we are capturing the instances in `aws_instance_resources`.
-
-We also need to add the main rule so that the Sentinel policy actually works. For now don't worry about this and let's just set it to false so the test fails and prints logs. 
-
-``` bash
-import "tfconfig/v2" as tfconfig
-import "collection" as collection
-import "collection/maps" as maps
-import "report" as report
-
-# Constants
-const = {
-    "policy_name": "require_ec2_block_device_encryption",
-    "message": "All EC2 instances must have root_block_device encryption enabled.",
+# Collect all s3_bucket resources
+s3_bucket_resources = filter tfconfig.resources as _, res {
+    res.type is "aws_s3_bucket" and
+    res.mode is "managed"
 }
 
-# Build resource list
-aws_instance_resources = filter tfplan.planned_values.resources as _, instance {
-    instance.type is "aws_instance" and
-    instance.mode is "managed"
+# Collect all s3_bucket resources
+encryption_resources = filter tfconfig.resources as _, res {
+    res.type is "aws_s3_bucket_server_side_encryption_configuration" and
+    res.mode is "managed"
 }
+
 
 main = rule {
-    false
+    violations is empty
 }
 ```
 
-Perfect. If we look at the logs we can see that it's capturing all of the aws_instance resource. 
 
+### Get all encryption resource addresses
 
-This is certianly not always a required step, but it can be very helpful to validate that the data in is correct. 
+We have a couple options for comparing the addresses of the s3_bucket resource with the encryption resources. 
 
-``` bash
-chris.lamendola@chris policies % sentinel test ./require_ec2_block_device_encryption.sentinel
-FAIL - ./require_ec2_block_device_encryption.sentinel
-  FAIL - test/require_ec2_block_device_encryption/encryption_enabled.hcl
-    expected "main" to be true, got: false
+- Filter all the s3_buckets and for each resource loop through all the encryption objects to compare the addresses.
+- Collect all the encryption resource addresses once and then filter the s3_buckets and compare against the static list. 
 
-    logs:
-      {"aws_instance.example": {"address": "aws_instance.example", "depends_on": [], "deposed_key": "", "index": null, "mode": "managed", "module_address": "", "name": "example", "provider_name": "registry.terraform.io/hashicorp/aws", "tainted": false, "type": "aws_instance", "values": {"ami": "ami-0030e4319cbf4dbf2", "credit_specification": [], "force_destroy": false, "get_password_data": false, "hibernation": null, "instance_type": "t3.micro", "launch_template": [], "region": "us-east-1", "root_block_device": [{"delete_on_termination": true, "encrypted": true, "tags": null}], "source_dest_check": true, "tags": null, "timeouts": null, "user_data": null, "user_data_replace_on_change": false, "volume_tags": null}}}
+There are definitely more ways to accomplish this, but the second one above seems like it would be easy to implement and pretty efficient. 
 
-    trace:
-      require_ec2_block_device_encryption.sentinel:54:1 - Rule "main"
-        Description:
-          Main rule - Block ec2 instances that do not have
-          root_block_device encryption enabled
+Let's create a function to handle collecting all the addresses. It will need to take a list of all encryption resources and create a single list with all reference addresses to s3_buckets. 
 
-        Value:
-          false
-```
-
-### Build Violations List
-
-Now that we've built the collection of resources we need to evaluate we can actually start writing the part of the policy that checks whether the policies comply with the control and adds them to a list of violating resources. 
-
-In this case, we need to check each aws_instance_resources and make sure that `values.root_block_device[0].encrypted` is set to true. 
-
-It's also very important to handle all possible configuration options for the resource being evaluated. In this case I think that would be the following:
-
-- No root_block_device is specified. 
-- Encrypted is set to `false`
-- Encrypted is set to `true`
-
-There are numerous different ways of building a violations list. In this example we'll use `collection.reject` to iterate over each resource in `aws_instance_resources` and add them to the violations list if the predicate function returns `false`. I prefer to use `collection.reject` for the simple fact that it allows the use of more complex logic inside the predicate function. 
-
-We'll also go ahead and change the main rule to be based on the violations list being empty or not. An empty violations list means that all of the resources are compliant with the policy (if everything is working correctly). 
-
-```bash
-import "tfplan/v2" as tfplan
+``` js
+import "tfconfig/v2" as config
 import "collection" as collection
 import "collection/maps" as maps
 import "report" as report
 
-# Constants
+// Constants
 const = {
-    "policy_name": "require_ec2_block_device_encryption",
-    "message": "All EC2 instances must have root_block_device encryption enabled.",
+    "policy_name": "require_s3_bucket_encryption",
+    "message": "All S3 buckets must have bucket encryption enabled. This can be accomplished by using a aws_s3_bucket_server_side_encryption_configuration resource.",
 }
 
-# Build resource list
-aws_instance_resources = filter tfplan.planned_values.resources as _, instance {
-    instance.type is "aws_instance" and
-    instance.mode is "managed"
+get_all_referenced_addresses = func(resources, loc) {
+  all_addresses = []
+
+  for resources as res {
+
+    // There's no guarantee that the value of references is included, so
+    // we use maps.get to set a default value to prevend undefined
+    bucket_ref = maps.get(res, loc, {})
+
+    // if the ref is empty, we can move to the next resource
+    if bucket_ref is empty {
+      continue
+    }
+
+    // Make sure to grab the second ref in the list without the label
+    append(all_addresses, bucket_ref[1])
+  }
 }
+
+// Collect all s3_bucket resources
+s3_bucket_resources = filter tfconfig.resources as _, res {
+  res.type is "aws_s3_bucket" and
+  res.mode is "managed"
+}
+
+# Collect all s3_bucket resources
+encryption_resources = filter tfconfig.resources as _, res {
+  res.type is "aws_s3_bucket_server_side_encryption_configuration" and
+  res.mode is "managed"
+}
+
+
+violations = collection.reject(
+  s3_bucket_resources,
+  func(){
+
+  },
+)
+
+main = rule {
+  violations is empty
+}
+```
 
 # Build Violations
 

@@ -65,6 +65,54 @@ resources = {
 		"provisioners":        [],
 		"type":                "aws_s3_bucket_server_side_encryption_configuration",
 	},
+	"module.test-module.aws_s3_bucket.module-bucket": {
+		"address": "module.test-module.aws_s3_bucket.module-bucket",
+		"config": {
+			"bucket": {
+				"constant_value": "module-bucket",
+			},
+		},
+		"count":               {},
+		"depends_on":          [],
+		"for_each":            {},
+		"mode":                "managed",
+		"module_address":      "module.test-module",
+		"name":                "module-bucket",
+		"provider_config_key": "module.test-module:aws",
+		"provisioners":        [],
+		"type":                "aws_s3_bucket",
+	},
+	"module.test-module.aws_s3_bucket_server_side_encryption_configuration.module-encrypt": {
+		"address": "module.test-module.aws_s3_bucket_server_side_encryption_configuration.module-encrypt",
+		"config": {
+			"bucket": {
+				"references": [
+					"aws_s3_bucket.module-bucket.id",
+					"aws_s3_bucket.module-bucket",
+				],
+			},
+			"rule": [
+				{
+					"apply_server_side_encryption_by_default": [
+						{
+							"sse_algorithm": {
+								"constant_value": "aws:kms",
+							},
+						},
+					],
+				},
+			],
+		},
+		"count":               {},
+		"depends_on":          [],
+		"for_each":            {},
+		"mode":                "managed",
+		"module_address":      "module.test-module",
+		"name":                "module-encrypt",
+		"provider_config_key": "module.test-module:aws",
+		"provisioners":        [],
+		"type":                "aws_s3_bucket_server_side_encryption_configuration",
+	},
 }
 
 provisioners = {}
@@ -73,7 +121,18 @@ variables = {}
 
 outputs = {}
 
-module_calls = {}
+module_calls = {
+	"test-module": {
+		"config":             {},
+		"count":              {},
+		"depends_on":         [],
+		"for_each":           {},
+		"module_address":     "",
+		"name":               "test-module",
+		"source":             "./test-module",
+		"version_constraint": "",
+	},
+}
 
 strip_index = func(addr) {
 	s = strings.split(addr, ".")
