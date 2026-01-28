@@ -7,14 +7,17 @@ This repository provides training, guidance, and tips for developing HashiCorp S
 ## Repository Structure
 
 ```
-├── README.md                              # This file
+├── README.md                              
 ├── cheatsheet.md                          # Quick reference for Sentinel operations
 ├── helpful-resources.md                   # Links to tools, policy libraries, and plugin development
-├── 1__require_ec2_block_device_encryption # Tutorial: EC2 root block device encryption policy
+├── 1_generating_and_using_mock_data/      # Lesson: Understanding and obtaining Sentinel mock data
+│   ├── README.md
+│   └── images/
+├── 2_writing_your_first_policy/           # Lesson: EC2 root block device encryption policy
 │   ├── README.md
 │   ├── code/
 │   └── images/
-└── 2__require_s3_bucket_encryption        # Tutorial: S3 bucket encryption policy
+└── 3_handling_resource_references/        # Lesson: S3 bucket encryption with linked resources
     ├── README.md
     ├── code/
     └── images/
@@ -24,10 +27,13 @@ This repository provides training, guidance, and tips for developing HashiCorp S
 
 ### Tutorials
 
-| Tutorial | Description |
-|----------|-------------|
-| [1. Require EC2 Block Device Encryption](1__require_ec2_block_device_encryption/README.md) | Step-by-step guide to create a policy ensuring all EC2 instances have root block device encryption enabled |
-| [2. Require S3 Bucket Encryption](2__require_s3_bucket_encryption/README.md) | Learn to write a policy requiring server-side encryption for S3 buckets, including handling linked resources |
+Each tutorial builds on the knowledge shared in the previous tutorials. Beginners should start from #1 and work through each in order to avoid missing concepts. 
+
+| Lesson | Description |
+|--------|-------------|
+| [1. Generating and Using Mock Data](1_generating_and_using_mock_data/README.md) | Learn what Sentinel mock files are, how to download them from TFE/TFC, and how to use them in your policies |
+| [2. Writing Your First Policy](2_writing_your_first_policy/README.md) | Step-by-step guide to create a policy ensuring all EC2 instances have root block device encryption enabled |
+| [3. Handling Resource References](3_handling_resource_references/README.md) | Learn to write a policy requiring S3 bucket encryption, including handling linked resources across multiple Terraform resources |
 
 ### Reference Materials
 
@@ -40,7 +46,7 @@ This repository provides training, guidance, and tips for developing HashiCorp S
 ## Getting Started
 
 1. Review the [cheatsheet](cheatsheet.md) to familiarize yourself with Sentinel syntax and operations
-2. Work through the tutorials in order, starting with [EC2 Block Device Encryption](1__require_ec2_block_device_encryption/README.md)
+2. Work through the lessons in order, starting with [Generating and Using Mock Data](1_generating_and_using_mock_data/README.md)
 3. Use the [Sentinel Playground](https://play.sentinelproject.io/) to test and iterate on your policies
 
 ## Additional Resources
