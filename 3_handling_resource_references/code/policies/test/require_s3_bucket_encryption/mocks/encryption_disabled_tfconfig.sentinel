@@ -1,0 +1,96 @@
+import "strings"
+
+providers = {
+	"aws": {
+		"alias": "",
+		"config": {
+			"region": {
+				"constant_value": "us-east-1",
+			},
+		},
+		"full_name":           "registry.terraform.io/hashicorp/aws",
+		"module_address":      "",
+		"name":                "aws",
+		"provider_config_key": "aws",
+		"version_constraint":  "",
+	},
+}
+
+resources = {
+	"aws_s3_bucket.mybucket": {
+		"address": "aws_s3_bucket.mybucket",
+		"config": {
+			"bucket": {
+				"constant_value": "mybucket",
+			},
+		},
+		"count":               {},
+		"depends_on":          [],
+		"for_each":            {},
+		"mode":                "managed",
+		"module_address":      "",
+		"name":                "mybucket",
+		"provider_config_key": "aws",
+		"provisioners":        [],
+		"type":                "aws_s3_bucket",
+	},
+	"module.test-module.aws_s3_bucket.module-bucket": {
+		"address": "module.test-module.aws_s3_bucket.module-bucket",
+		"config": {
+			"bucket": {
+				"constant_value": "module-bucket",
+			},
+		},
+		"count":               {},
+		"depends_on":          [],
+		"for_each":            {},
+		"mode":                "managed",
+		"module_address":      "module.test-module",
+		"name":                "module-bucket",
+		"provider_config_key": "module.test-module:aws",
+		"provisioners":        [],
+		"type":                "aws_s3_bucket",
+	},
+}
+
+provisioners = {}
+
+variables = {
+	"module.test-module:s3-bucket-id": {
+		"default":        null,
+		"description":    "The ID of the S3 bucket to encrypt",
+		"module_address": "module.test-module",
+		"name":           "s3-bucket-id",
+	},
+}
+
+outputs = {}
+
+module_calls = {
+	"test-module": {
+		"config": {
+			"s3-bucket-id": {
+				"references": [
+					"aws_s3_bucket.mybucket-module-var.id",
+					"aws_s3_bucket.mybucket-module-var",
+				],
+			},
+		},
+		"count":              {},
+		"depends_on":         [],
+		"for_each":           {},
+		"module_address":     "",
+		"name":               "test-module",
+		"source":             "./test-module",
+		"version_constraint": "",
+	},
+}
+
+strip_index = func(addr) {
+	s = strings.split(addr, ".")
+	for s as i, v {
+		s[i] = strings.split(v, "[")[0]
+	}
+
+	return strings.join(s, ".")
+}

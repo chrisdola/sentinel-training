@@ -60,8 +60,7 @@ test {
 
 ## Running a test
 
-Testing is done by running `sentinel test`. Running this from a directory with multiple sentinel policy files
-will result in tests being run for all. 
+Testing is done by running `sentinel test` in the same directory where your sentinel files reside. Running this from a directory with multiple sentinel policy files will result in tests being run for all. You cannot run sentinel test against a policy-set (unfortunately).
 
 You can also run `sentinel test <policy_file>` to run a test for a specific policy.
 
@@ -75,3 +74,5 @@ PASS - require_ec2_block_device_encryption.sentinel
   PASS - test/require_ec2_block_device_encryption/root_block_not_set.hcl
 1 tests completed in 3.146ms
 ```
+
+Adding the `--verbose` flag will output the policy evaluation along with any print messages inside of the policy. This can be very helpful during policy development where you might want to use debug print statements to validate. 

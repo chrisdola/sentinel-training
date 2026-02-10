@@ -1,4 +1,4 @@
-# 1. require_s3_bucket_encryption
+# 1. Handling Resource References
 
 ## Control Description
 
@@ -58,7 +58,7 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "example" {
 }
 ```
 
-> [!NOTE] If you need a refresher on how to get the mock data, you can find there here. 
+> [!NOTE] If you need a refresher on how to get the mock data, you can find there (here)[../1_generating_and_using_mock_data/README.md]. 
 
 
 The mock data we need for this policy is going to be a little different than before. That is because in this case we need to look at the _references_ field to get the corresponding s3_bucket address. This is how we're going to make sure that all s3_bucket resources have an encryption resource. 
@@ -228,11 +228,56 @@ There are definitely more ways to accomplish this, but the second one above seem
 
 Let's create a function to handle collecting all the addresses. It will need to take a list of all encryption resources and create a single list with all reference addresses to s3_buckets. 
 
+We also need to handle _module_ addresses which are a bit tricky. Every resource within a module will have an address with the `module.<module_name.>` prefix.. However, the `references` field doesn't include the module path prefix, which means that when we try to check for corresponding resource we would end up not finding any matches. To remedy this, it's important to prepend the module prefix to the referenced resource addresses. 
+
+``` js
+get_all_referenced_addresses = func(resources, loc) {
+  all_addresses = []
+
+  for resources as _, res {
+
+	if not strings.has_suffix(loc, ".references") {
+		// Append .references to loc to access the references field if the user doesn't
+    //   pass it in the loc arg
+		loc = loc + ".references"
+	}
+
+  // There's no guarantee that the value of references is included, so
+  // we use maps.get to set a default value to prevend undefined
+  bucket_ref = maps.get(res, loc, {})
+
+  // If the ref is empty, we can move to the next resource.
+  // We can also skip any resources where the length of the references is less than 1 since
+  //   that indicates the use of a variable, which isn't supported in this policy.
+  if bucket_ref is empty or length(bucket_ref) < 2 {
+      continue
+  }
+
+	ref_address = bucket_ref[1]
+
+	if res.module_address is not "" {
+		ref_address = res.module_address + "." + ref_address
+	}
+    append(all_addresses, ref_address)
+  }
+  
+  return all_addresses
+}
+```
+
+Using the function we can get the list of referenced s3_bucket address and store them in a variable to use later:
+``` js
+all_encrypted_bucket_addresses = get_all_referenced_addresses(s3_encryption_resources, "config.bucket")
+```
+
+Here's the full policy where we are currently. 
+
 ``` js
 import "tfconfig/v2" as config
 import "collection" as collection
 import "collection/maps" as maps
 import "report" as report
+import "strings" as strings
 
 // Constants
 const = {
@@ -243,20 +288,34 @@ const = {
 get_all_referenced_addresses = func(resources, loc) {
   all_addresses = []
 
-  for resources as res {
+  for resources as _, res {
 
-    // There's no guarantee that the value of references is included, so
-    // we use maps.get to set a default value to prevend undefined
-    bucket_ref = maps.get(res, loc, {})
+	if not strings.has_suffix(loc, ".references") {
+		// Append .references to loc to access the references field if the user doesn't
+    //   pass it in the loc arg
+		loc = loc + ".references"
+	}
 
-    // if the ref is empty, we can move to the next resource
-    if bucket_ref is empty {
+  // There's no guarantee that the value of references is included, so
+  // we use maps.get to set a default value to prevend undefined
+  bucket_ref = maps.get(res, loc, {})
+
+  // If the ref is empty, we can move to the next resource.
+  // We can also skip any resources where the length of the references is less than 1 since
+  //   that indicates the use of a variable, which isn't supported in this policy.
+  if bucket_ref is empty or length(bucket_ref) < 2 {
       continue
-    }
-
-    // Make sure to grab the second ref in the list without the label
-    append(all_addresses, bucket_ref[1])
   }
+
+	ref_address = bucket_ref[1]
+
+	if res.module_address is not "" {
+		ref_address = res.module_address + "." + ref_address
+	}
+    append(all_addresses, ref_address)
+  }
+  
+  return all_addresses
 }
 
 // Collect all s3_bucket resources
@@ -265,17 +324,19 @@ s3_bucket_resources = filter tfconfig.resources as _, res {
   res.mode is "managed"
 }
 
-# Collect all s3_bucket resources
+// Collect all s3_bucket resources
 encryption_resources = filter tfconfig.resources as _, res {
   res.type is "aws_s3_bucket_server_side_encryption_configuration" and
   res.mode is "managed"
 }
 
+// Get all referenced bucket addresses from encryption resources
+all_encrypted_bucket_addresses = get_all_referenced_addresses(s3_encryption_resources, "config.bucket")
 
 violations = collection.reject(
   s3_bucket_resources,
   func(){
-
+    //TODO
   },
 )
 
@@ -284,157 +345,109 @@ main = rule {
 }
 ```
 
-# Build Violations
+### Build Violation list
 
-# We need to define an empty list since no violations would result in nothing being added to the violations.
+
+Lastly, we will need to build the violations list of all s3_bucket resources whose addresses are not in the `all_encrypted_bucket_addresses` collection. 
+
+``` js
 violations = []
-
 violations = collection.reject(
-    aws_instance_resources,   # Pass in the collection of resources to evaluate
-    func(instance) {     	  
+	s3_bucket_resources,
+	func(bucket) {
 
-		# Get the value for the root_block_device and set it to an empty list if not set or defined. 
-		# Again there are multiple ways to do this, but maps.get with a default value is pretty clean.
-        root_block_device = maps.get(instance, "values.root_block_device", [])
-
-        # Catch the chance that the root_block_device isn't set and fail
-        if length(root_block_device) < 1 {
-            return false
-        }
-        
-        # Check the value of `encrypted`. Since the value of encrypted can only be bool, we can just return it. If false is returned the resource will be added to the violation list.
-        return root_block_device[0].encrypted
-    },
-)
-
-main = rule {
-    violations is empty
-}
-```
-
-To validate that the violations are empty you can print them out. In more complex policies, I'll usually dump the resources at each stage just to make sure everything is as expected. 
-
-
-This is also a good time to go ahead and add tests for all three use cases mentioned above. Here you can see I've added 2 more tests that will check for `encrypted = false` or the `root_block_device` not being set. 
-
-``` bash
-chris.lamendola@chris test % tree    
-.
-└── require_ec2_block_device_encryption
-    ├── encryption_disabled.hcl
-    ├── encryption_enabled.hcl
-    ├── mocks
-    │   ├── encryption_disabled_tfplan.sentinel
-    │   ├── encryption_enabled_tfplan.sentinel
-    │   └── root_block_not_set_tfplan.sentinel
-    └── root_block_not_set.hcl
-
-3 directories, 6 files
-```
-
-Ok great. Let's do a test and make sure that everything is passing. It'll be helpful later on to add `-verbose` so I'd get in the habbit of using it. Once we're printing out a bit more violation details we'll actually be able to see the output and make sure that we printing out what we need to.
-
-
-``` bash
-chris.lamendola@chris policies % sentinel test -verbose ./require_ec2_block_device_encryption.sentinel
-PASS - ./require_ec2_block_device_encryption.sentinel
-  PASS - test/require_ec2_block_device_encryption/encryption_disabled.hcl
-
-    trace:
-      require_ec2_block_device_encryption.sentinel:55:1 - Rule "main"
-        Description:
-          Main rule - Block ec2 instances that do not have
-          root_block_device encryption enabled
-
-        Value:
-          false
-  PASS - test/require_ec2_block_device_encryption/encryption_enabled.hcl
-
-    trace:
-      require_ec2_block_device_encryption.sentinel:55:1 - Rule "main"
-        Description:
-          Main rule - Block ec2 instances that do not have
-          root_block_device encryption enabled
-
-        Value:
-          true
-  PASS - test/require_ec2_block_device_encryption/root_block_not_set.hcl
-
-    trace:
-      require_ec2_block_device_encryption.sentinel:55:1 - Rule "main"
-        Description:
-          Main rule - Block ec2 instances that do not have
-          root_block_device encryption enabled
-
-        Value:
-          false
-1 tests completed in 2.293583ms
-```
-
-### Add Violation Messages
-
-At this point the messages printed out to the user when a policy fails isn't very helpful. It doesn't tell them what resource failed or why.. And how can we expect them to fix an issue if we don't tell them what they did wrong? 
-
-This is where that `report` module import is going to come into play. It will give us a _standardized_ way to display violation messages for all sentinel policies. I'm not a huge fan of how the formatting is done for this specific `report` module, but it'll at least give a starting point that can be customized later on. 
-
-In order to utilize it, we will need to build a summary map with the basic information of the policy. The important part is really the "violations" key which iterates over each violation and prints out the address and the policy message. We'll then pass that summary to the report module to format it. 
-
-``` bash
-
-# Build Violation Message
-summary = {
-	"policy_name": const.policy_name,
-	"violations": map violations as _, v {
-		{
-			"address":        v.address,
-			"module_address": v.module_address,
-			"message":        const.message,
-		}
+		# Check if the s3_bucket's address is in the list of encrypted buckets
+		# If the bucket isn't encrypted, it's rejected and added to violations
+		return all_encrypted_bucket_addresses contains bucket.address
 	},
-}
-
-print(report.generate_policy_report(summary))
-
+)
 ```
 
+## Step 5 - Setup Testing Structure
 
-Now when we do a `sentinel test -verbose` we should see additional information for each violation that looks like this:
+Setup the test directory structure (if you haven't done so already). Ensure that you have your mock files (can be generated using the terraform code in the `code/terraform` directory). 
 
-``` bash 
+We will want two tests for this policy:
+
+1) s3_bucket with a corresponding encryption resource
+2) s3_bucket without a corresponding encryption resource
+
+Additionally, since we're using referenced addresses, I highly suggest creating a simple terraform module to validate with each test case. 
+
+
+``` bash
+chris.lamendola@chris policies % tree   
+.
+├── require_s3_bucket_encryption.sentinel
+└── test
+    └── require_s3_bucket_encryption
+        ├── encryption_disabled.hcl
+        ├── encryption_enabled.hcl
+        └── mocks
+            ├── encryption_disabled_tfconfig.sentinel
+            └── encryption_enabled_tfconfig.sentinel
+
+4 directories, 5 files
+```
+
+## Step 6 - Final Tests
+
+Let's actually run the sentinel test now and validate that both tests pass.
+
+``` js
+chris.lamendola@chris policies % sentinel test --verbose
+PASS - require_s3_bucket_encryption.sentinel
+  PASS - test/require_s3_bucket_encryption/encryption_disabled.hcl
+
+
+    logs:
       → → Overall Result: false
 
-      This result means that not all resources passed the policy check and the protected behavior is not allowed for the policy require_ec2_block_device_encryption.
+      This result means that not all resources passed the policy check and the protected behavior is not allowed for the policy require_s3_bucket_encryption.
 
-      Found 1 resource violations
+      Found 2 resource violations
 
       → Module name: root
 
-         ↳ Resource Address: aws_instance.example
+         ↳ Resource Address: aws_s3_bucket.mybucket
            | ✗ failed
-           | All EC2 instances must have root_block_device encryption enabled.
+           | All AWS S3 Buckets should have server side encryption enabled.
 
+      → Module name: module.test-module
+
+         ↳ Resource Address: module.test-module.aws_s3_bucket.module-bucket
+           | ✗ failed
+           | All AWS S3 Buckets should have server side encryption enabled.
+    trace:
+      require_s3_bucket_encryption.sentinel:87:1 - Rule "main"
+        Description:
+          Main rule - Block s3 buckets without encryption enabled
+
+        Value:
+          false
+  PASS - test/require_s3_bucket_encryption/encryption_enabled.hcl
+
+
+    logs:
+      → → Overall Result: true
+
+      This result means that all resources have passed the policy check for the policy require_s3_bucket_encryption.
+
+      ✓ Found 0 resource violations
+    trace:
+      require_s3_bucket_encryption.sentinel:87:1 - Rule "main"
+        Description:
+          Main rule - Block s3 buckets without encryption enabled
+
+        Value:
+          true
+1 tests completed in 2.056042ms
 ```
-
-
-
-## Step 5 - Final Test 
-
-Before finishing make sure to do one final test to validate that the policyis successful for all scenarios. It's also recommended to have the testing be part of the checks in whichever CI tool is used. 
-
-```bash
-chris.lamendola@chris policies % sentinel test ./require_ec2_block_device_encryption.sentinel
-PASS - ./require_ec2_block_device_encryption.sentinel
-  PASS - test/require_ec2_block_device_encryption/encryption_disabled.hcl
-  PASS - test/require_ec2_block_device_encryption/encryption_enabled.hcl
-  PASS - test/require_ec2_block_device_encryption/root_block_not_set.hcl
-1 tests completed in 2.310791ms
-```
-
 
 
 ## Step 6 - Sentinel fmt
 
-It's also advised (but I guess not required) to do a `sentinel fmt` before pushing any new policies up to a repo. 
+Lastly we'll do a `sentinel fmt` before pushing the code to any repos. 
 
 ```bash
 chris.lamendola@chris policies % sentinel fmt $(find ./ -type f -name "*.sentinel") 

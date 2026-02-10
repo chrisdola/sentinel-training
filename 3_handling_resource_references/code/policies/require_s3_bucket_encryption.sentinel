@@ -1,7 +1,8 @@
-import "tfplan/v2" as tfplan
+import "tfconfig/v2" as tfconfig
 import "collection" as collection
 import "collection/maps" as maps
 import "report" as report
+import "strings" as strings
 
 # Constants
 const = {
@@ -10,73 +11,78 @@ const = {
 }
 
 get_all_referenced_addresses = func(resources, loc) {
-  all_addresses = []
+	all_addresses = []
 
-  for resources as res {
+	for resources as _, res {
 
-    // There's no guarantee that the value of references is included, so
-    // we use maps.get to set a default value to prevend undefined
-    bucket_ref = maps.get(res, loc, {})
+		if not strings.has_suffix(loc, ".references") {
+			// Append .references to loc to access the references field
+			loc = loc + ".references"
+		}
 
-    // if the ref is empty, we can move to the next resource
-    if bucket_ref is empty {
-      continue
-    }
+		// There's no guarantee that the value of references is included, so
+		// we use maps.get to set a default value to prevend undefined
+		bucket_ref = maps.get(res, loc, {})
 
-    append(all_addresses, bucket_ref[1])
-  }
-  
-  return all_addresses
+		// If the ref is empty, we can move to the next resource.
+		// We can also skip any resources where the length of the references is less than 1 since
+		//   that indicates the use of a variable, which isn't supported in this policy.
+		if bucket_ref is empty or length(bucket_ref) < 2 {
+			continue
+		}
+
+		ref_address = bucket_ref[1]
+
+		if res.module_address is not "" {
+			ref_address = res.module_address + "." + ref_address
+		}
+		append(all_addresses, ref_address)
+	}
+
+	return all_addresses
 }
+
 # Build resource list
 s3_bucket_resources = filter tfconfig.resources as _, res {
 	res.type is "aws_s3_bucket" and
-	res.mode is "managed"
+		res.mode is "managed"
 }
 
 s3_encryption_resources = filter tfconfig.resources as _, res {
 	res.type is "aws_s3_bucket_server_side_encryption_configuration" and
-	res.mode is "managed"
+		res.mode is "managed"
 }
 
-
-#print(aws_instance_resources)
+# Get all referenced bucket addresses from encryption resources
+all_encrypted_bucket_addresses = get_all_referenced_addresses(s3_encryption_resources, "config.bucket")
 
 # Build Violations
 violations = []
-# violations = collection.reject(
-# 	aws_instance_resources,
-# 	func(instance) {
+violations = collection.reject(
+	s3_bucket_resources,
+	func(bucket) {
 
-# 		root_block_device = maps.get(instance, "values.root_block_device", [])
-
-# 		# Catch the chance that the root_block_device isn't set and fail
-# 		if length(root_block_device) < 1 {
-# 			return false
-# 		}
-
-# 		# Since the value of encrypted can only be bool, we can just return it
-# 		return root_block_device[0].encrypted
-# 	},
-# )
+		# Check if the s3_bucket's address is in the list of encrypted buckets
+		# If the bucket isn't encrypted, it's rejected and added to violations
+		return all_encrypted_bucket_addresses contains bucket.address
+	},
+)
 
 # Build Violation Message
 summary = {
 	"policy_name": const.policy_name,
 	"violations": map violations as _, v {
 		{
-			"address":               v.address,
-			"module_address":        v.module_address,
-			"message":               const.message,
-			"root_block_encryption": v.root_block_device.encrypted,
+			"address":        v.address,
+			"module_address": v.module_address,
+			"message":        const.message,
 		}
 	},
 }
 
 print(report.generate_policy_report(summary))
 
-# Main rule - Block ec2 instances that do not have root_block_device encryption enabled
+# Main rule - Block s3 buckets without encryption enabled
 main = rule {
-	#violations is empty
-	false
+	violations is empty
 }

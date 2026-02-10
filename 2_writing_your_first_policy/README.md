@@ -50,7 +50,7 @@ resource "aws_instance" "example" {
 }
 ```
 
-> [!NOTE] If you need a refresher on how to get the mock data, you can find there here. 
+> [!NOTE] If you need a refresher on how to get the mock data, you can find there (here)[../1_generating_and_using_mock_data/README.md]. 
 
 
 Since we will just need to evaluate a single plan-time value, let's use the tfplan-v2 mock file - specifically the planned_values. 
