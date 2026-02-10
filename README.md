@@ -17,18 +17,18 @@ This repository provides training, guidance, and tips for developing HashiCorp S
 │   └── images/
 ├── 2_sentinel_tests/                      # Lesson: Writing and running Sentinel tests
 │   └── README.md
-├── 2_writing_your_first_policy/           # Lesson: EC2 root block device encryption policy
+├── 3_writing_your_first_policy/           # Lesson: EC2 root block device encryption policy
 │   ├── README.md
 │   ├── code/
 │   └── images/
-├── 3_handling_resource_references/        # Lesson: S3 bucket encryption with linked resources
+├── 4_handling_resource_references/        # Lesson: S3 bucket encryption with linked resources
 │   ├── README.md
 │   ├── code/
 │   └── images/
-├── 4_using_sentinel_modules/              # Lesson: Writing and consuming reusable modules
+├── 5_using_sentinel_modules/              # Lesson: Writing and consuming reusable modules
 │   ├── README.md
 │   └── code/
-└── 5_publishing_policy_sets/              # Lesson: Publishing policies to TFE/TFC
+└── 6_publishing_policy_sets/              # Lesson: Publishing policies to TFE/TFC
     └── README.md
 ```
 
