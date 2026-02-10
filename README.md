@@ -13,14 +13,19 @@ This repository provides training, guidance, and tips for developing HashiCorp S
 ├── 1_generating_and_using_mock_data/      # Lesson: Understanding and obtaining Sentinel mock data
 │   ├── README.md
 │   └── images/
+├── 2_sentinel_tests/                      # Lesson: Writing and running Sentinel tests
+│   └── README.md
 ├── 2_writing_your_first_policy/           # Lesson: EC2 root block device encryption policy
 │   ├── README.md
 │   ├── code/
 │   └── images/
-└── 3_handling_resource_references/        # Lesson: S3 bucket encryption with linked resources
+├── 3_handling_resource_references/        # Lesson: S3 bucket encryption with linked resources
+│   ├── README.md
+│   ├── code/
+│   └── images/
+└── 4_using_sentinel_modules/              # Lesson: Writing and consuming reusable modules
     ├── README.md
-    ├── code/
-    └── images/
+    └── code/
 ```
 
 ## Contents
@@ -32,8 +37,10 @@ Each tutorial builds on the knowledge shared in the previous tutorials. Beginner
 | Lesson | Description |
 |--------|-------------|
 | [1. Generating and Using Mock Data](1_generating_and_using_mock_data/README.md) | Learn what Sentinel mock files are, how to download them from TFE/TFC, and how to use them in your policies |
-| [2. Writing Your First Policy](2_writing_your_first_policy/README.md) | Step-by-step guide to create a policy ensuring all EC2 instances have root block device encryption enabled |
-| [3. Handling Resource References](3_handling_resource_references/README.md) | Learn to write a policy requiring S3 bucket encryption, including handling linked resources across multiple Terraform resources |
+| [2. Sentinel Tests](2_sentinel_tests/README.md) | Learn how to write and run Sentinel tests to validate policies during development and in CI pipelines |
+| [3. Writing Your First Policy](2_writing_your_first_policy/README.md) | Step-by-step guide to create a policy ensuring all EC2 instances have root block device encryption enabled |
+| [4. Handling Resource References](3_handling_resource_references/README.md) | Learn to write a policy requiring S3 bucket encryption, including handling linked resources across multiple Terraform resources |
+| [5. Using Sentinel Modules](4_using_sentinel_modules/README.md) | Learn to write, test, and consume reusable Sentinel modules to reduce code duplication across policies |
 
 ### Tutorial Format
 
@@ -76,7 +83,7 @@ code
 
 1. Review the [cheatsheet](cheatsheet.md) to familiarize yourself with Sentinel syntax and operations
 2. Work through the lessons in order, starting with [Generating and Using Mock Data](1_generating_and_using_mock_data/README.md)
-3. Use the [Sentinel Playground](https://play.sentinelproject.io/) to test and iterate on your policies
+
 
 ## Additional Resources
 

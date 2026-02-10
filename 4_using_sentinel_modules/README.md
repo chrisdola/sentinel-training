@@ -86,7 +86,7 @@ That's a _lot_ simpler isn't it?
 
 ## Testing modules
 
-Unfortunately by default there is no way to perform a `sentinel test` against a module. This does make sense though since the module is just a collection of reusable functions.. How would `sentinel test` know _how_ to test them? 
+Unfortunately by default there is no out-of-the-box way to perform a `sentinel test` against a module using just the module's `.sentinel` file. 
 
 _However_, we can write our own `test` cases next to each module that we can then validate. This is very important because modules _should_ have tests. They are code that when changed impact numerous policies and break an entire policy set.
 
@@ -139,4 +139,27 @@ chris.lamendola@chris resources % tree
         └── resources_test.hcl
 
 4 directories, 4 files
+```
+
+Now running a `sentinel test` in the module's directory uses the `resources_test.sentinel` to actually validate the module!
+
+``` js
+chris.lamendola@chris resources % sentinel test --verbose
+? - resources.sentinel [no test files]
+PASS - resources_test.sentinel
+  PASS - test/resources_test/resources_test.hcl
+
+    trace:
+      resources_test.sentinel:30:1 - Rule "main"
+        Value:
+          true
+
+      resources_test.sentinel:25:1 - Rule "non_existent_resources"
+        Value:
+          true
+
+      resources_test.sentinel:18:1 - Rule "s3_resources_exist"
+        Value:
+          true
+2 tests completed in 4.830916ms
 ```
