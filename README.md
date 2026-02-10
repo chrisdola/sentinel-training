@@ -2,7 +2,7 @@
 
 ## Overview
 
-This repository provides training, guidance, and tips for developing HashiCorp Sentinel policies. It includes hands-on tutorials, a cheatsheet for common operations, and helpful resources for policy development.
+This repository provides training, guidance, and tips for developing HashiCorp Sentinel policies. While there are a significant amount of resources already available for policy development, the goal of the tutorials in this repo is to provide insight into the _thought process_ while writing Sentinel policies.  
 
 ## Repository Structure
 
