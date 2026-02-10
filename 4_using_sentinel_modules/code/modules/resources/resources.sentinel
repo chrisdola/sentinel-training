@@ -1,0 +1,16 @@
+
+
+
+# Function Name: get_resources_by_type
+# Description: This function returns a collection of resources that match the specified type and are in "managed" mode.
+# Parameters:
+#   - resources: A collection of resources to filter.
+#   - type: The type of resources to filter by.
+
+get_resources_by_type = func(resources, type) {
+    result = filter resources as _, res {
+        res.type is type and
+        res.mode is "managed"
+    }
+    return result
+}

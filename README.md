@@ -39,7 +39,7 @@ Each tutorial builds on the knowledge shared in the previous tutorials. Beginner
 
 All the tutorials that involve writing policies will include a `code` directory with the sentinel policies and any sentinel modules used.
 
-Additionally, the terraform code required to generate the mock data for a `PASS` oft he policy is included in the `terraform` directory. 
+Additionally, the terraform code required to generate the mock data for a `PASS` of the policy is included in the `terraform` directory. 
 
 ``` js
 chris.lamendola@chris 3_handling_resource_references % tree code

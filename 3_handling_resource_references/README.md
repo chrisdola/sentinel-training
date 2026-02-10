@@ -13,10 +13,10 @@ On the surface this sounds like a pretty easy policy, right? Let's take a closer
 
 Looking at the resource we can see that there is a `server_side_encryption_configuration` field that is now deprecated. It's been replaced by an actual `server_side_encryption_configuration` resource. Ideally this means that the Sentinel policy needs to check all `aws_s3_bucket` resources and make sure that they have a corresponding `s3_bucket_server_side_encryption_configuration` resource. 
 
-> [!NOTE} 
+> [!NOTE] 
 > Since the `server_side_encryption_configuration` field is deprecated, the recommendation would be to ignore it completely and build the policy to only support using the standalone resource. However, this is a conversation to have with any organization writing policies to ensure that it aligns with their current/future use-cases. 
 
-This creates a pretty common situation wherein the security control is for a specific resource, but in order to be complient the Sentinel policy needs to validate multiple resources that are "linked" together in some way. 
+This creates a pretty common situation wherein the security control is for a specific resource, but in order to be compliant the Sentinel policy needs to validate multiple resources that are "linked" together in some way. 
 
 Looking at the terraform config in the documentation (below), the encryption resource looks to contain a reference back to the s3_bucket. This is probably the best place to start writing this policy. We'll need to get a list of all s3_bucket and encryption resources and make sure that every s3_bucket has a corresponding server_side_encryption resource.
 
@@ -58,7 +58,7 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "example" {
 }
 ```
 
-> [!NOTE] If you need a refresher on how to get the mock data, you can find there (here)[../1_generating_and_using_mock_data/README.md]. 
+> [!NOTE] If you need a refresher on how to get the mock data, you can find them [here](../1_generating_and_using_mock_data/README.md). 
 
 
 The mock data we need for this policy is going to be a little different than before. That is because in this case we need to look at the _references_ field to get the corresponding s3_bucket address. This is how we're going to make sure that all s3_bucket resources have an encryption resource. 
@@ -182,7 +182,7 @@ test {
 ### Base
 
 
-Let's take the core componenets of the policy we already wrote in the 1st tutorial and use that as the base for this one. It's often much faster and easier to standardize policies if you keep as much as you can consistent across all of them. 
+Let's take the core components of the policy we already wrote in the 1st tutorial and use that as the base for this one. It's often much faster and easier to standardize policies if you keep as much as you can consistent across all of them. 
 
 We'll go ahead and update it to pull the s3_bucket_resource's. And we might as well grab the encryption resources as well. 
 

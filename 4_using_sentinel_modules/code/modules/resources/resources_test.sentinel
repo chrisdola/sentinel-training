@@ -1,0 +1,33 @@
+import "resources" as resources
+import "tfconfig/v2" as tfconfig
+
+
+// Helper function to validate that all resources in a list are of a specific type
+validate_type = func(resources, type){
+    for resources as _, resource {
+        if resource.type is not type {
+            return false
+        }
+    }
+    return true
+}
+
+
+// Validate correct number of s3_resources returned is 2 and types match
+s3_resources = resources.get_resources_by_type(tfconfig.resources, "aws_s3_bucket")
+s3_resources_exist = rule {
+    length(s3_resources) is 2 and 
+    validate_type(s3_resources, "aws_s3_bucket")        
+} 
+
+// Validate that the number of non-existent resources is 0
+ec2_instances = resources.get_resources_by_type(tfconfig.resources, "aws_instance")
+non_existent_resources = rule {
+    length(ec2_instances) is 0
+}
+
+
+main = rule {
+    s3_resources_exist and 
+    non_existent_resources
+}

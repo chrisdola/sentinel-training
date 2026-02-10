@@ -50,7 +50,7 @@ resource "aws_instance" "example" {
 }
 ```
 
-> [!NOTE] If you need a refresher on how to get the mock data, you can find there (here)[../1_generating_and_using_mock_data/README.md]. 
+> [!NOTE] If you need a refresher on how to get the mock data, you can find them [here](../1_generating_and_using_mock_data/README.md). 
 
 
 Since we will just need to evaluate a single plan-time value, let's use the tfplan-v2 mock file - specifically the planned_values. 
@@ -247,7 +247,7 @@ main = rule {
 Perfect. If we look at the logs we can see that it's capturing all of the aws_instance resource. 
 
 
-This is certianly not always a required step, but it can be very helpful to validate that the data in is correct. 
+This is certainly not always a required step, but it can be very helpful to validate that the data in is correct. 
 
 ``` bash
 chris.lamendola@chris policies % sentinel test ./require_ec2_block_device_encryption.sentinel

@@ -21,7 +21,7 @@ get_all_referenced_addresses = func(resources, loc) {
 		}
 
 		// There's no guarantee that the value of references is included, so
-		// we use maps.get to set a default value to prevend undefined
+		// we use maps.get to set a default value to prevent undefined
 		bucket_ref = maps.get(res, loc, {})
 
 		// If the ref is empty, we can move to the next resource.
