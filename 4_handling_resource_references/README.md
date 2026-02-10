@@ -58,7 +58,8 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "example" {
 }
 ```
 
-> [!NOTE] If you need a refresher on how to get the mock data, you can find them [here](../1_generating_and_using_mock_data/README.md). 
+> [!NOTE] 
+> If you need a refresher on how to get the mock data, you can find them [here](../1_generating_and_using_mock_data/README.md). 
 
 
 The mock data we need for this policy is going to be a little different than before. That is because in this case we need to look at the _references_ field to get the corresponding s3_bucket address. This is how we're going to make sure that all s3_bucket resources have an encryption resource. 

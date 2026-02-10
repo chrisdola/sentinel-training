@@ -50,7 +50,8 @@ resource "aws_instance" "example" {
 }
 ```
 
-> [!NOTE] If you need a refresher on how to get the mock data, you can find them [here](../1_generating_and_using_mock_data/README.md). 
+> [!NOTE] 
+> If you need a refresher on how to get the mock data, you can find them [here](../1_generating_and_using_mock_data/README.md). 
 
 
 Since we will just need to evaluate a single plan-time value, let's use the tfplan-v2 mock file - specifically the planned_values. 
@@ -195,7 +196,8 @@ The next thing we'll need to do is build the list of resources to evaluate. To d
 
 In this case we're saying that we want to filter all the resources in the `planned_values = {}` block of the tfplan/v2 mock file. If the resource's `type` is `aws_instance` __AND__ `mode` is `managed`, it will be added to aws_instance_resources.
 
-> [!NOTE] The reason for adding the check for `mode` = `managed` is because datasources will have the same `type` as resources. In this case (and the majority of policies) we don't need to check datasources.. just resources.
+> [!NOTE] 
+> The reason for adding the check for `mode` = `managed` is because datasources will have the same `type` as resources. In this case (and the majority of policies) we don't need to check datasources.. just resources.
 
 
 ``` bash

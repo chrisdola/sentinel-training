@@ -10,7 +10,7 @@ Sentinel modules are reusable sets of code that can be imported into policies fo
 
 In fact, we've been using a custom module in all the Sentinel policies we've written so far: `report`. This module is responsible for taking the list of violations and displaying them to the user in a way that is consistently formatted. 
 
-> [!INFO]
+> [!NOTE]
 > Realistically, all policies should have at least a shared reporting module that standardizes the violation reporting across all policies. 
 
 ## Using a module
