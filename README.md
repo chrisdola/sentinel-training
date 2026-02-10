@@ -35,6 +35,35 @@ Each tutorial builds on the knowledge shared in the previous tutorials. Beginner
 | [2. Writing Your First Policy](2_writing_your_first_policy/README.md) | Step-by-step guide to create a policy ensuring all EC2 instances have root block device encryption enabled |
 | [3. Handling Resource References](3_handling_resource_references/README.md) | Learn to write a policy requiring S3 bucket encryption, including handling linked resources across multiple Terraform resources |
 
+### Tutorial Format
+
+All the tutorials that involve writing policies will include a `code` directory with the sentinel policies and any sentinel modules used.
+
+Additionally, the terraform code required to generate the mock data for a `PASS` oft he policy is included in the `terraform` directory. 
+
+``` js
+chris.lamendola@chris 3_handling_resource_references % tree code
+code
+├── modules
+│   └── report
+│       └── report.sentinel
+├── policies
+│   ├── require_s3_bucket_encryption.sentinel
+│   └── test
+│       └── require_s3_bucket_encryption
+│           ├── encryption_disabled.hcl
+│           ├── encryption_enabled.hcl
+│           └── mocks
+│               ├── encryption_disabled_tfconfig.sentinel
+│               └── encryption_enabled_tfconfig.sentinel
+└── terraform
+    ├── main.tf
+    └── test-module
+        └── main.tf
+```
+
+
+
 ### Reference Materials
 
 - [Cheatsheet](cheatsheet.md) - Common Sentinel operations with practical examples including `filter`, `collection.reject`, `collection.filter`, and more
