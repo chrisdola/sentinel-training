@@ -4,8 +4,8 @@
 
 - https://play.sentinelproject.io/
 
-  > [!NOTE] 
-  > A quick note about the Sentinel playground. Modules can be tested as well by adding a mock file that is the same name as the module. I.e. in your policy.sentinel file you can add `import "mymodule"` and then in the mock section, add a `mymodule.sentinel` file. 
+> [!NOTE] 
+> A quick note about the Sentinel playground. Modules can be tested as well by adding a mock file that is the same name as the module. I.e. in your policy.sentinel file you can add `import "mymodule"` and then in the mock section, add a `mymodule.sentinel` file. 
 
 
 ## Pre-built Policy Sets
