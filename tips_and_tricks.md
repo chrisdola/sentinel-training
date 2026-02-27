@@ -56,5 +56,5 @@ policy "sentinel-policy-gh-test" {
 }
 ```
 
-> [!INFO]
+> [!NOTE]
 > This can also be used in combination with SSH keys installed on a custom TFC/TFE agent to access non-public repos as well. 
